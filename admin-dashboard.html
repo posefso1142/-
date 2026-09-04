@@ -244,5 +244,20 @@
             window.location.href = 'admin-login.html';
         }
     </script>
+    <script>
+    // ⚡ Preload ข้อมูลประวัติการโอนเงินมารอไว้ใน Cache ของเบราว์เซอร์ทันที
+    const gasUrl = "https://script.google.com/macros/s/AKfycbw4JEb0sbTjHAKZlX2_Ecxp-5Wp8fuXymfQjcrnAbT9F9i6Md3P8a1Iz7XDveQEhHiu/exec";
+    
+    window.addEventListener('DOMContentLoaded', () => {
+        fetch(gasUrl, { method: 'GET', mode: 'cors' })
+            .then(res => res.json())
+            .then(data => {
+                // บันทึกข้อมูลลง Memory ของเบราว์เซอร์ล่วงหน้า
+                sessionStorage.setItem('cached_history_data', JSON.stringify(data));
+                sessionStorage.setItem('cached_time', Date.now());
+            })
+            .catch(err => console.log('Preload background active'));
+    });
+</script>
 </body>
 </html>
