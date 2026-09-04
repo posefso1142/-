@@ -260,20 +260,48 @@
         let originalData = [];
         let chartInstance = null;
 
-        // ดึงข้อมูลเมื่อเปิดหน้าเว็บ
+        // ⚡ ดึงข้อมูลความเร็วสูงจาก Cache ล่วงหน้า (0.1 - 0.3 วินาที)
         async function loadData() {
+            const cachedData = sessionStorage.getItem('cached_history_data');
+            const cachedTime = sessionStorage.getItem('cached_time');
+            
+            // ถ้ามีข้อมูล Cache อยู่แล้ว และอายุไม่เกิน 5 นาที ให้แสดงผลบนจอทันที!
+            if (cachedData && cachedTime && (Date.now() - cachedTime < 300000)) {
+                originalData = JSON.parse(cachedData);
+                
+                document.getElementById('updateDate').innerText = new Date().toLocaleDateString('th-TH', {
+                    year: 'numeric', month: 'long', day: 'numeric'
+                });
+                
+                renderDashboard(originalData);
+                
+                // ดึงข้อมูลอัปเดตล่าสุดจาก GAS แบบ Background เงียบๆ
+                fetchDataFromGAS(true);
+            } else {
+                // ถ้าไม่มีข้อมูล Cache ให้ดึงใหม่ตามปกติ
+                await fetchDataFromGAS(false);
+            }
+        }
+
+        // ฟังก์ชันดึงข้อมูลจาก Server
+        async function fetchDataFromGAS(isBackground) {
             try {
                 const res = await fetch(gasUrl);
                 originalData = await res.json();
 
-                // แสดงวันที่อัปเดตล่าสุด
+                // บันทึกความจำลงในเบราว์เซอร์
+                sessionStorage.setItem('cached_history_data', JSON.stringify(originalData));
+                sessionStorage.setItem('cached_time', Date.now());
+
                 document.getElementById('updateDate').innerText = new Date().toLocaleDateString('th-TH', {
                     year: 'numeric', month: 'long', day: 'numeric'
                 });
 
-                renderDashboard(originalData);
+                if (!isBackground) {
+                    renderDashboard(originalData);
+                }
             } catch (err) {
-                alert('เกิดข้อผิดพลาดในการดึงข้อมูลจาก Google Sheets');
+                if (!isBackground) alert('เกิดข้อผิดพลาดในการดึงข้อมูลจาก Google Sheets');
             }
         }
 
