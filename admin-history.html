@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ข้อมูลย้อนหลังการโอนเงิน (Backup Data)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Chart.js สำหรับทำกราฟแท่ง -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Flatpickr สำหรับ Custom Calendar UI -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://npmcdn.com/flatpickr/dist/l10n/th.js"></script>
+
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif !important;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 20px 10px;
+            color: #0f172a;
+        }
+        .main-card {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+        .header-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 15px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+        }
+        .header-title h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0 0 6px 0;
+        }
+        .header-title p {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin: 0;
+        }
+        .back-btn {
+            background: #e2e8f0;
+            color: #334155;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-family: 'Prompt', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .back-btn:hover { background: #cbd5e1; }
+
+        /* สรุปตัวเลข Cards */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .sum-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 18px 20px;
+            border-radius: 16px;
+        }
+        .sum-card span { font-size: 0.85rem; color: #64748b; font-weight: 500; }
+        .sum-card h2 { font-size: 1.7rem; font-weight: 700; color: #2563eb; margin: 6px 0 0 0; }
+
+        /* Chart & Calendar Section */
+        .chart-box {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 24px;
+        }
+        .filter-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            background: #f8fafc;
+            padding: 14px 18px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+        }
+        .custom-flatpickr {
+            background: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 10px !important;
+            padding: 8px 14px !important;
+            font-family: 'Prompt', sans-serif !important;
+            font-size: 0.95rem !important;
+            color: #1e293b !important;
+            outline: none;
+            cursor: pointer;
+            min-width: 260px;
+        }
+
+        /* ตารางสไตล์ Glass Table */
+        .table-responsive { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+        th {
+            text-align: left;
+            padding: 12px 16px;
+            color: #64748b;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        td {
+            background: #f8fafc;
+            padding: 14px 16px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            border-top: 1px solid #f1f5f9;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        td:first-child { border-left: 1px solid #f1f5f9; border-radius: 12px 0 0 12px; }
+        td:last-child { border-right: 1px solid #f1f5f9; border-radius: 0 12px 12px 0; }
+
+        .more-btn {
+            background: transparent;
+            border: none;
+            font-size: 1.4rem;
+            color: #64748b;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+        .more-btn:hover { background: #e2e8f0; color: #2563eb; }
+
+        /* Modal รายละเอียด */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-content {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 28px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        @media (max-width: 600px) {
+            .main-card { padding: 18px; }
+            .header-title h1 { font-size: 1.3rem; }
+            .custom-flatpickr { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <script>
+        const permanentLogin = localStorage.getItem('isAdminLoggedIn');
+        const temporaryLogin = sessionStorage.getItem('isAdminLoggedIn');
+        if (permanentLogin !== 'true' && temporaryLogin !== 'true') {
+            window.location.href = 'admin-login.html';
+        }
+    </script>
+
+    <div class="main-card">
+        <!-- Header -->
+        <div class="header-box">
+            <div class="header-title">
+                <h1>ข้อมูลย้อนหลังการโอนเงิน (Backup Data)</h1>
+                <p>อัปเดต ณ วันที่: <span id="updateDate" style="font-weight: 600; color: #2563eb;">-</span></p>
+            </div>
+            <button class="back-btn" onclick="location.href='admin-dashboard.html'">← ย้อนกลับ</button>
+        </div>
+
+        <!-- 1. การ์ดสรุปผล -->
+        <div class="summary-grid">
+            <div class="sum-card">
+                <span>จำนวนรายการโอนทั้งหมด</span>
+                <h2 id="totalCount">0 รายการ</h2>
+            </div>
+            <div class="sum-card">
+                <span>วันที่โอนเงินหนาแน่นที่สุด</span>
+                <h2 id="peakDay" style="color: #7c3aed; font-size: 1.3rem;">-</h2>
+            </div>
+        </div>
+
+        <!-- 2. แผนภูมิแท่ง (Bar Chart) -->
+        <div class="chart-box">
+            <h3 style="font-size: 1rem; margin: 0 0 16px 0; color: #334155;">📊 สรุปความถี่การโอนเงิน (รายวัน)</h3>
+            <canvas id="barChart" style="max-height: 220px;"></canvas>
+        </div>
+
+        <!-- 3. Custom Datepicker Filter -->
+        <div class="filter-box">
+            <span style="font-size: 0.9rem; font-weight: 600; color: #475569;">🗓️ เลือกช่วงวันที่ตรวจข้อมูล:</span>
+            <input type="text" id="dateRangePicker" class="custom-flatpickr" placeholder="คลิกเพื่อเลือกช่วงวันที่..." readonly>
+            <button onclick="resetFilter()" style="background: none; border: none; color: #ef4444; font-family: 'Prompt'; cursor: pointer; font-size: 0.85rem; font-weight: 600;">ล้างการกรอง</button>
+        </div>
+
+        <!-- 4. ตารางแสดงรายการ เรียงตามเลขที่ผู้ใช้ -->
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>เลขที่ผู้ใช้</th>
+                        <th>วันที่โอน</th>
+                        <th>สลิปการโอน</th>
+                        <th style="text-align: center;">ดูเพิ่มเติม</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- โหลดข้อมูลแบบ Dynamic -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal เมนูสามจุดรายคน -->
+    <div class="modal" id="userModal">
+        <div class="modal-content">
+            <h3 id="modalUserTitle" style="margin: 0 0 16px 0; font-size: 1.2rem;">รายละเอียดข้อมูลผู้ใช้</h3>
+            <div id="modalBody" style="font-size: 0.95rem; line-height: 1.8; color: #334155; margin-bottom: 20px;"></div>
+            <button onclick="closeModal()" style="width: 100%; background: #2563eb; color: #fff; border: none; padding: 12px; border-radius: 10px; font-family: 'Prompt'; font-weight: 600; cursor: pointer;">ปิดหน้าต่าง</button>
+        </div>
+    </div>
+
+    <script>
+        // 🔗 Google Apps Script URL
+        const gasUrl = "https://script.google.com/macros/s/AKfycbw4JEb0sbTjHAKZlX2_Ecxp-5Wp8fuXymfQjcrnAbT9F9i6Md3P8a1Iz7XDveQEhHiu/exec";
+        
+        let originalData = [];
+        let chartInstance = null;
+
+        // ดึงข้อมูลเมื่อเปิดหน้าเว็บ
+        async function loadData() {
+            try {
+                const res = await fetch(gasUrl);
+                originalData = await res.json();
+
+                // แสดงวันที่อัปเดตล่าสุด
+                document.getElementById('updateDate').innerText = new Date().toLocaleDateString('th-TH', {
+                    year: 'numeric', month: 'long', day: 'numeric'
+                });
+
+                renderDashboard(originalData);
+            } catch (err) {
+                alert('เกิดข้อผิดพลาดในการดึงข้อมูลจาก Google Sheets');
+            }
+        }
+
+        // ประมวลผลและวาด UI
+        function renderDashboard(data) {
+            // เรียงข้อมูลตามเลขที่ผู้ใช้ (Student ID) จากน้อยไปมาก
+            data.sort((a, b) => parseInt(a.studentId) - parseInt(b.studentId));
+
+            document.getElementById('totalCount').innerText = `${data.length} รายการ`;
+
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            const dateStats = {};
+
+            data.forEach(item => {
+                const dateStr = item.paymentDate || 'ไม่ระบุวันที่';
+                dateStats[dateStr] = (dateStats[dateStr] || 0) + 1;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight: 700; color: #2563eb;">#${item.studentId}</td>
+                        <td>${dateStr}</td>
+                        <td>${item.slipUrl ? `<a href="${item.slipUrl}" target="_blank" style="color:#2563eb; text-decoration:none;">📄 เปิดดูสลิป</a>` : '<span style="color:#94a3b8;">ไม่มีรูป</span>'}</td>
+                        <td style="text-align: center;">
+                            <button class="more-btn" onclick="openModal('${item.studentId}', '${dateStr}', '${item.slipUrl}')">⋮</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            // หา Peak Day
+            let maxCount = 0;
+            let peakDay = '-';
+            for (const [date, count] of Object.entries(dateStats)) {
+                if (count > maxCount) {
+                    maxCount = count;
+                    peakDay = `${date} (${count} รายการ)`;
+                }
+            }
+            document.getElementById('peakDay').innerText = peakDay;
+
+            renderChart(dateStats);
+        }
+
+        // วาด Chart.js
+        function renderChart(dateStats) {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(dateStats),
+                    datasets: [{
+                        label: 'จำนวนรายการโอน',
+                        data: Object.values(dateStats),
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                    }
+                }
+            });
+        }
+
+        // Custom Calendar Setup (Flatpickr)
+        const fp = flatpickr("#dateRangePicker", {
+            mode: "range",
+            locale: "th",
+            dateFormat: "Y-m-d",
+            onChange: function(selectedDates) {
+                if (selectedDates.length === 2) {
+                    const start = selectedDates[0].getTime();
+                    const end = selectedDates[1].getTime();
+
+                    const filtered = originalData.filter(item => {
+                        const itemTime = new Date(item.paymentDate).getTime();
+                        return itemTime >= start && itemTime <= end;
+                    });
+                    renderDashboard(filtered);
+                }
+            }
+        });
+
+        function resetFilter() {
+            fp.clear();
+            renderDashboard(originalData);
+        }
+
+        // Modal รายบุคคล
+        function openModal(id, date, slip) {
+            document.getElementById('modalUserTitle').innerText = `รายละเอียดผู้ใช้งาน #${id}`;
+            document.getElementById('modalBody').innerHTML = `
+                📌 <b>เลขที่ผู้ใช้:</b> ${id}<br>
+                📅 <b>วันที่โอนเงิน:</b> ${date}<br>
+                🖼️ <b>หลักฐานสลิป:</b> ${slip ? `<a href="${slip}" target="_blank" style="color:#2563eb;">คลิกเปิดดูรูปภาพสลิป</a>` : 'ไม่มีการแนบรูปภาพ'}
+            `;
+            document.getElementById('userModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('userModal').style.display = 'none';
+        }
+
+        window.onload = loadData;
+    </script>
+</body>
+</html>
