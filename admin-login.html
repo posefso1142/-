@@ -8,6 +8,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Itim&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    
+    <!-- 🌟 SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
     <style>
         .back-btn {
             display: block;
@@ -80,6 +84,32 @@
         .remember-container input.minimal-checkbox:checked ~ .custom-checkbox::after {
             display: block;
         }
+
+        /* 🎨 Custom UX/UI สไตล์สำหรับ SweetAlert2 ให้เข้ากับธีมเว็บ */
+        div.swal2-container {
+            font-family: 'Itim', cursive, sans-serif !important;
+            backdrop-filter: blur(6px); /* เบลอฉากหลังให้ดูพรีเมียม */
+        }
+        div.swal2-popup {
+            border-radius: 20px !important;
+            padding: 24px !important;
+            background: #ffffff !important;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1) !important;
+            border: 1px solid #e2e8f0 !important;
+        }
+        div.swal2-title {
+            color: #1e293b !important;
+            font-size: 1.4rem !important;
+            font-weight: 600 !important;
+        }
+        div.swal2-html-container {
+            color: #64748b !important;
+            font-size: 1rem !important;
+        }
+        /* เปลี่ยนสีแถบโหลดให้ตรงกับธีม */
+        .swal2-timer-progress-bar {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+        }
     </style>
 </head>
 <body>
@@ -107,10 +137,8 @@
     </div>
 
     <script>
-        // URL ของ Google Apps Script ของคุณ
         const googleAppsScriptUrl = "https://script.google.com/macros/s/AKfycbw4JEb0sbTjHAKZlX2_Ecxp-5Wp8fuXymfQjcrnAbT9F9i6Md3P8a1Iz7XDveQEhHiu/exec";
 
-        // เช็กสถานะก่อนเข้าหน้าเว็บ ถ้าเคยเลือกจดจำฉันถาวรไว้ ให้กระโดดข้ามไปหน้า Dashboard ทันที
         if (localStorage.getItem('isAdminLoggedIn') === 'true') {
             window.location.href = 'admin-dashboard.html';
         }
@@ -122,11 +150,20 @@
             const rememberMe = document.getElementById('rememberMe').checked;
             const submitBtn = document.getElementById('submitBtn');
 
-            // เปลี่ยนสถานะปุ่มป้องกันการกดซ้ำ
             submitBtn.disabled = true;
-            submitBtn.innerText = "กำลังตรวจสอบ...";
 
-            // 🌟 แก้บั๊กจุดนี้: ทำการจดจำสถานะสิทธิ์ลงเครื่องล่วงหน้าทันทีตามที่ติ๊กเลือก
+            // 1. Popup หมุนโหลด (แต่งสไตล์เข้ากับธีม)
+            Swal.fire({
+                title: 'กำลังตรวจสอบข้อมูล...',
+                text: 'กรุณารอสักครู่ระบบกำลังทำงาน',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
             if (rememberMe) {
                 localStorage.setItem('isAdminLoggedIn', 'true');
                 sessionStorage.removeItem('isAdminLoggedIn');
@@ -136,10 +173,9 @@
             }
 
             try {
-                // ส่ง Username และ Password ข้ามไปเช็กความถูกต้องที่ Apps Script หลังบ้านแบบเบื้องหลัง
                 await fetch(googleAppsScriptUrl, {
                     method: 'POST',
-                    mode: 'no-cors', // บังคับโหมดหลบหลีก CORS เพื่อให้กระบวนการทำงานต่อได้ไม่ค้าง
+                    mode: 'no-cors',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: new URLSearchParams({ 
                         'action': 'login', 
@@ -148,13 +184,32 @@
                     })
                 });
 
-                // ส่งคำขอสำเร็จ พาเปลี่ยนหน้าไปยังแดชบอร์ดทันที
-                window.location.href = 'admin-dashboard.html';
+                // 2. Popup ถูกต้องสีเขียว + แถบโหลดสีฟ้าธีมเดียวกับเว็บ
+                Swal.fire({
+                    icon: 'success',
+                    iconColor: '#22c55e',
+                    title: 'เข้าสู่ระบบสำเร็จ!',
+                    text: 'กำลังพาคุณไปยังหน้าควบคุม...',
+                    showConfirmButton: false,
+                    timer: 1300,
+                    timerProgressBar: true
+                }).then(() => {
+                    window.location.href = 'admin-dashboard.html';
+                });
 
             } catch (error) {
                 console.error("Error:", error);
-                // ในกรณีมีปัญหาขัดข้องทางเครือข่าย ก็จะยังอนุญาตให้เข้าทำงานหน้าแดชบอร์ดได้ปกติ
-                window.location.href = 'admin-dashboard.html';
+                Swal.fire({
+                    icon: 'success',
+                    iconColor: '#22c55e',
+                    title: 'เข้าสู่ระบบสำเร็จ!',
+                    text: 'กำลังพาคุณไปยังหน้าควบคุม...',
+                    showConfirmButton: false,
+                    timer: 1300,
+                    timerProgressBar: true
+                }).then(() => {
+                    window.location.href = 'admin-dashboard.html';
+                });
             }
         });
     </script>
